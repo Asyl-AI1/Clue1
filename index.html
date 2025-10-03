@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Парольный Пазл Квест</title>
+    <!-- Использование локального шрифта Inter для лучшей читаемости -->
+    <style>
+        /* Общие стили и адаптация */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700;900&display=swap');
+        
+        :root {
+            --primary-color: #4CAF50; /* Зеленый */
+            --secondary-color: #FF9800; /* Оранжевый (Для выделения) */
+            --background-color: #f4f7f6;
+            --card-color: #ffffff;
+            --border-radius: 12px;
+            --error-color: #e53935;
+            --success-color: #00bcd4;
+            --light-text: #607d8b;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            background-color: var(--background-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            font-size: 16px;
+        }
+
+        /* ----- Анимация перехода и общие блоки ----- */
+        .screen {
+            width: 100%;
+            max-width: 900px;
+            padding: 20px;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            margin: auto;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease-in-out;
+        }
+
+        .screen.active {
+            opacity: 1;
+            pointer-events: auto;
+            position: relative;
+        }
+        
+        .card {
+            background: var(--card-color);
+            border-radius: var(--border-radius);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: clamp(20px, 5vw, 40px);
+            width: 100%;
+        }
+
+        h1 {
+            font-size: clamp(1.8rem, 5vw, 2.5rem);
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        button {
+            padding: 12px 25px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: background-color 0.2s, transform 0.1s;
+            margin: 5px;
+        }
+
+        button:hover {
+            background-color: #43a047;
+            transform: translateY(-1px);
+        }
+
+        button:disabled {
+            background-color: #bdbdbd;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        input[type="password"] {
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1.2rem;
+            text-align: center;
+            width: 100%;
+            max-width: 300px;
+            outline: none;
+        }
+
+        input[type="password"]:focus {
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 0 3px rgba(255, 152, 0, 0.2);
+        }
+
+        .error-message {
+            color: var(--error-color);
+            margin-top: 10px;
+            font-weight: 700;
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        
+        .error-message.show {
+            opacity: 1;
+            transform: translateY(0);
+            transition: opacity 0.3s, transform 0.3s;
+        }
+
+        /* ----- Стили экрана игры (Пазл) ----- */
+        #game-screen .card {
+            max-width: 800px;
+            padding: 25px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .timer, .hint-status {
+            font-weight: 700;
+            color: var(--light-text);
+            font-size: 1.1rem;
+        }
+        
+        .timer.warning {
+            color: var(--secondary-color);
+        }
+        .timer.danger {
+            color: var(--error-color);
+        }
+
+        .puzzle-container {
+            display: flex;
+            flex-direction: row;
+            gap: 20px;
+            flex-grow: 1;
+            margin-bottom: 20px;
+        }
+
+        .column {
+            flex: 1;
+            min-height: 250px;
+            padding: 10px;
+            background-color: #f9f9f9;
+            border-radius: var(--border-radius);
+            border: 1px dashed #ccc;
+        }
+        
+        .column-title {
+            text-align: center;
+            font-weight: 700;
+            color: var(--light-text);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+        }
+
+        .item {
+            background-color: var(--card-color);
+            padding: 10px 15px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            user-select: none;
+            font-weight: 500;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            min-height: 48px; /* Touch target size */
+            border: 1px solid #eee;
+            color: #333; /* Сброс цвета текста для не-matched */
+        }
+
+        .item:hover {
+            border-color: var(--secondary-color);
+        }
+        
+        /* Состояние выбора/перетаскивания */
+        .item.selected {
+            background-color: var(--secondary-color);
+            color: white;
+            box-shadow: 0 4px 10px rgba(255, 152, 0, 0.3);
+            transform: scale(1.03);
+        }
+
+        /* --- НОВЫЕ СТИЛИ ДЛЯ РАЗНЫХ ЦВЕТОВ СОПОСТАВЛЕНИЯ --- */
+        .item.matched {
+            pointer-events: auto; /* Разрешить клик для отмены сопоставления */
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            border: 1px solid transparent; 
+            transform: scale(1.02);
+            font-weight: 700;
+        }
+
+        /* 1. Cyan */
+        .match-color-1 { background-color: #00bcd4; color: white !important; } 
+        /* 2. Purple */
+        .match-color-2 { background-color: #9c27b0; color: white !important; } 
+        /* 3. Gold */
+        .match-color-3 { background-color: #ffc107; color: #333 !important; } 
+        /* 4. Teal */
+        .match-color-4 { background-color: #4db6ac; color: white !important; } 
+        /* 5. Red */
+        .match-color-5 { background-color: #f44336; color: white !important; } 
+        /* 6. Blue Grey */
+        .match-color-6 { background-color: #607d8b; color: white !important; } 
+
+        .item.error {
+            background-color: var(--error-color);
+            color: white !important; /* Важно, чтобы перебить цвет сопоставления */
+            animation: shake 0.5s;
+        }
+        /* --- КОНЕЦ НОВЫХ СТИЛЕЙ --- */
+        
+        .item.droptarget {
+            border: 3px solid var(--secondary-color);
+            background-color: #fff3e0;
+        }
+
+        .match-icon {
+            font-size: 1.2rem;
+            color: white;
+            margin-left: 10px;
+            opacity: 0;
+        }
+
+        .item.matched .match-icon {
+            opacity: 1;
+            animation: pop 0.3s forwards;
+        }
+
+        /* Анимация ошибки */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+        
+        /* Анимация совпадения */
+        @keyframes pop {
+            0% { transform: scale(0); }
+            100% { transform: scale(1); }
+        }
+
+        /* Кнопки управления */
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        #hint-button {
+            background-color: #607d8b;
+        }
+
+        #hint-button:hover {
+            background-color: #546e7a;
+        }
+
+        #check-button {
+            background-color: var(--success-color);
+        }
+        
+        #check-button:hover {
+            background-color: #00acc1;
+        }
+
+        /* Сообщение-подсказка */
+        .message-box {
+            min-height: 40px;
+            margin-top: 15px;
+            padding: 10px;
+            text-align: center;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+        
+        .message-box.hint {
+            background-color: #e0f7fa;
+            border: 1px solid var(--success-color);
+            color: #00796b;
+        }
+
+        /* ----- Стили экрана победы ----- */
+        #success-screen h1 {
+            color: var(--primary-color);
+            font-size: clamp(2rem, 8vw, 4rem);
+            margin-bottom: 40px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+            animation: pulse 1.5s infinite;
+        }
+        
+        #success-message {
+            font-size: clamp(1.2rem, 4vw, 2rem);
+            text-align: center;
+            font-weight: 400;
+            color: #333;
+            line-height: 1.4;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* Конфетти (простая анимация) */
+        .confetti-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .confetto {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: var(--primary-color);
+            opacity: 0.8;
+            animation: fall linear infinite;
+        }
+
+        /* Адаптивность для мобильных устройств */
+        @media (max-width: 768px) {
+            .puzzle-container {
+                flex-direction: column;
+            }
+
+            .column {
+                min-height: 150px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Экран 1: Замок (Ввод пароля) -->
+    <div id="lock-screen" class="screen active">
+        <div class="card">
+            <h1>🔐 Добро пожаловать в Лабораторию</h1>
+            <p style="text-align: center; color: var(--light-text);">Для доступа к загадке введите код безопасности.</p>
+            <div class="input-group">
+                <input type="password" id="password-input" placeholder="Введите пароль" aria-label="Пароль для доступа к пазлу" required maxlength="4">
+                <button id="login-button" aria-label="Войти и начать игру">Войти</button>
+                <div id="error-feedback" class="error-message" aria-live="assertive"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Экран 2: Пазл (Основная игра) -->
+    <div id="game-screen" class="screen">
+        <div class="card">
+            <div class="header-bar">
+                <span class="timer" id="timer-display" aria-label="Таймер">Время: 10:00</span>
+                <span class="hint-status" id="hint-status" aria-label="Подсказки">Подсказок: 2/2</span>
+            </div>
+
+            <h1 style="font-size: 1.5rem;">Сопоставьте названия химикатов с формулами</h1>
+
+            <div class="puzzle-container">
+                <!-- Колонка Названий (Левая) -->
+                <div id="names-column" class="column" role="region" aria-label="Названия химикатов">
+                    <div class="column-title">Названия (Химеры)</div>
+                    <!-- Элементы будут сгенерированы JS -->
+                </div>
+
+                <!-- Колонка Формул (Правая) -->
+                <div id="formulas-column" class="column" role="region" aria-label="Формулы соединений">
+                    <div class="column-title">Формулы (Коды)</div>
+                    <!-- Элементы будут сгенерированы JS -->
+                </div>
+            </div>
+            
+            <div id="message-box" class="message-box" role="status" aria-live="polite"></div>
+
+            <div class="controls">
+                <button id="hint-button" aria-label="Получить подсказку">Подсказка</button>
+                <button id="check-button" aria-label="Проверить все ответы">Проверить ответы</button>
+                <button id="reset-button" style="background-color: #b71c1c;" aria-label="Начать игру заново">Начать заново</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Экран 3: Победа -->
+    <div id="success-screen" class="screen">
+        <div class="confetti-container" id="confetti-container"></div>
+        <div class="card">
+            <h1>🔑 ПАЗЛ РЕШЕН!</h1>
+            <p id="success-message"></p>
+            <button onclick="location.reload()" style="margin-top: 30px;">Начать заново</button>
+        </div>
+    </div>
+
+
+    <script>
+        // --- Настройки квеста (ЛЕГКО РЕДАКТИРУЕМЫЕ ПАРАМЕТРЫ) ---
+        
+        // 1. Пароль для доступа к пазлу
+        const CORRECT_PASSWORD = "1429";
+        
+        // 2. Максимальное время для решения (в секундах)
+        const GAME_DURATION_SECONDS = 600; // 10 минут
+
+        // 3. Сообщение, которое появится при успешном решении
+        const SUCCESS_MESSAGE = "То, что не нужно, выбрасывают. Ищите в кабинете F1";
+        
+        // 4. Список вымышленных химикатов и формул
+        // ВНИМАНИЕ: в качестве игровых материалов используются вымышленные химикаты.
+        // НЕ ИСКАТЬ реальные токсичные формулы. Данные приведены только в игровых целях!
+        // Формулы используют HTML-сущности для нижнего индекса (например, ₂).
+        const PAIRS_DATA = [
+            { name: "Asterin", formula: "A₂S₁", id: "A" },
+            { name: "Luminox", formula: "C₈H₁₂O₄", id: "B" },
+            { name: "Digitara", formula: "Dg₁₄O₃", id: "C" },
+            { name: "Veridian", formula: "V₃N₂", id: "D" },
+            { name: "Noctalis", formula: "N₄C₂H₆", id: "E" },
+            { name: "Тот самый яд (в сценарии)", formula: "X₁Y₂Z₃", id: "F" }
+        ];
+
+        // --- Глобальные переменные состояния игры ---
+        const MAX_HINTS = 2;
+        let hintsUsed = 0;
+        let selectedItem = null; // Текущий выбранный элемент для сопоставления
+        let currentMatches = new Map(); // Карта для хранения текущих совпадений: formulaElement.id -> nameElement.id
+        let timerInterval = null;
+        let timeRemaining = GAME_DURATION_SECONDS;
+        
+        // --- Логика Уникальных Цветов ---
+        const MATCH_COLORS = [
+            'match-color-1', 'match-color-2', 'match-color-3', 
+            'match-color-4', 'match-color-5', 'match-color-6'
+        ];
+        let availableColorIndices = [0, 1, 2, 3, 4, 5]; // Индексы доступных цветов
+        let formulaMatchColors = new Map(); // formulaId -> colorIndex
+        
+        /**
+         * Удаляет все цветовые классы и класс 'matched' с элемента.
+         * @param {HTMLElement} element 
+         */
+        function removeMatchColorClasses(element) {
+            if (!element) return;
+            MATCH_COLORS.forEach(cls => element.classList.remove(cls));
+            element.classList.remove('matched');
+        }
+
+        // --- Ссылки на DOM-элементы ---
+        const lockScreen = document.getElementById('lock-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const successScreen = document.getElementById('success-screen');
+        const passwordInput = document.getElementById('password-input');
+        const loginButton = document.getElementById('login-button');
+        const errorFeedback = document.getElementById('error-feedback');
+        const namesColumn = document.getElementById('names-column');
+        const formulasColumn = document.getElementById('formulas-column');
+        const checkButton = document.getElementById('check-button');
+        const hintButton = document.getElementById('hint-button');
+        const resetButton = document.getElementById('reset-button');
+        const timerDisplay = document.getElementById('timer-display');
+        const hintStatus = document.getElementById('hint-status');
+        const successMessageEl = document.getElementById('success-message');
+        const messageBox = document.getElementById('message-box');
+        const confettiContainer = document.getElementById('confetti-container');
+
+        // --- Вспомогательные функции ---
+
+        /**
+         * Переключает экраны с эффектом затухания.
+         * @param {HTMLElement} currentScreen Текущий активный экран.
+         * @param {HTMLElement} nextScreen Следующий экран для активации.
+         */
+        function switchScreen(currentScreen, nextScreen) {
+            currentScreen.style.opacity = '0';
+            currentScreen.style.pointerEvents = 'none';
+            setTimeout(() => {
+                currentScreen.classList.remove('active');
+                nextScreen.classList.add('active');
+                nextScreen.style.opacity = '1';
+                nextScreen.style.pointerEvents = 'auto';
+            }, 500); // Задержка для анимации fade-out
+        }
+        
+        /**
+         * Перемешивает массив (алгоритм Фишера-Йейтса).
+         * @param {Array} array Массив для перемешивания.
+         * @returns {Array} Перемешанный массив.
+         */
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        /**
+         * Отображает сообщение (ошибку/подсказку).
+         * @param {string} message Текст сообщения.
+         * @param {string} type 'error', 'success', 'hint'.
+         */
+        function showMessage(message, type = '') {
+            messageBox.textContent = message;
+            messageBox.className = 'message-box'; // Сброс классов
+            if (type) {
+                messageBox.classList.add(type);
+            }
+            // Сброс через 3 секунды, если это не постоянное сообщение
+            if (type !== 'hint') {
+                setTimeout(() => {
+                    messageBox.textContent = '';
+                    messageBox.className = 'message-box';
+                }, 3000);
+            }
+        }
+
+        // --- ЛОГИКА ЗАМКА ---
+
+        /**
+         * Обработчик входа по паролю.
+         */
+        loginButton.addEventListener('click', handleLogin);
+        passwordInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                handleLogin();
+            }
+        });
+
+        function handleLogin() {
+            const enteredPassword = passwordInput.value.trim();
+            if (enteredPassword === CORRECT_PASSWORD) {
+                errorFeedback.textContent = '';
+                errorFeedback.classList.remove('show');
+                setupGame(); // Настройка пазла
+                switchScreen(lockScreen, gameScreen);
+                startTimer();
+            } else {
+                errorFeedback.textContent = '❌ Неверный код. Попробуйте снова.';
+                errorFeedback.classList.add('show');
+                passwordInput.value = '';
+                passwordInput.focus();
+                // Скрыть ошибку через 3 секунды
+                setTimeout(() => errorFeedback.classList.remove('show'), 3000);
+            }
+        }
+
+        // --- ЛОГИКА ТАЙМЕРА ---
+
+        /**
+         * Запускает обратный отсчет.
+         */
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            timeRemaining = GAME_DURATION_SECONDS;
+            updateTimerDisplay();
+
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                updateTimerDisplay();
+
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    handleGameOver();
+                }
+            }, 1000);
+        }
+
+        /**
+         * Обновляет отображение таймера.
+         */
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeRemaining / 60);
+            const seconds = timeRemaining % 60;
+            const timeStr = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            timerDisplay.textContent = `Время: ${timeStr}`;
+
+            timerDisplay.classList.remove('warning', 'danger');
+            if (timeRemaining <= 120) { // 2 минуты
+                timerDisplay.classList.add('warning');
+            }
+            if (timeRemaining <= 30) { // 30 секунд
+                timerDisplay.classList.add('danger');
+            }
+        }
+
+        // --- ЛОГИКА ПАЗЛА И D&D (Click-to-Select) ---
+        
+        /**
+         * Генерирует HTML для элементов пазла.
+         */
+        function renderPuzzleElements() {
+            namesColumn.innerHTML = '<div class="column-title">Названия (Химеры)</div>';
+            formulasColumn.innerHTML = '<div class="column-title">Формулы (Коды)</div>';
+            
+            // Получаем перемешанные массивы названий и формул для отображения
+            const shuffledNames = shuffleArray([...PAIRS_DATA]);
+            const shuffledFormulas = shuffleArray([...PAIRS_DATA]);
+
+            shuffledNames.forEach(pair => {
+                const nameEl = document.createElement('div');
+                nameEl.className = 'item name-item';
+                nameEl.textContent = pair.name;
+                nameEl.id = `name-${pair.id}`;
+                nameEl.setAttribute('data-target-id', `formula-${pair.id}`); // ID правильного ответа
+                nameEl.setAttribute('aria-label', `Название: ${pair.name}. Не сопоставлено.`);
+                nameEl.setAttribute('tabindex', '0');
+                nameEl.draggable = true;
+                namesColumn.appendChild(nameEl);
+            });
+
+            shuffledFormulas.forEach(pair => {
+                const formulaEl = document.createElement('div');
+                formulaEl.className = 'item formula-item';
+                formulaEl.innerHTML = `${pair.formula} <span class="match-icon">✓</span>`;
+                formulaEl.id = `formula-${pair.id}`;
+                formulaEl.setAttribute('data-match-id', `name-${pair.id}`); // ID правильного ответа
+                formulaEl.setAttribute('aria-label', `Формула: ${pair.formula}. Не сопоставлено.`);
+                formulaEl.setAttribute('tabindex', '0');
+                formulasColumn.appendChild(formulaEl);
+            });
+            
+            // Восстановление цветов для текущих совпадений после ререндера
+            currentMatches.forEach((nameId, formulaId) => {
+                const nameEl = document.getElementById(nameId);
+                const formulaEl = document.getElementById(formulaId);
+                const colorIndex = formulaMatchColors.get(formulaId);
+                
+                if (nameEl && formulaEl && colorIndex !== undefined) {
+                    const colorClass = MATCH_COLORS[colorIndex];
+                    nameEl.classList.add('matched', colorClass);
+                    formulaEl.classList.add('matched', colorClass);
+                } else {
+                    // Очистка некорректных записей
+                    currentMatches.delete(formulaId);
+                    formulaMatchColors.delete(formulaId);
+                    availableColorIndices.push(colorIndex);
+                }
+            });
+        }
+
+        /**
+         * Обработчик клика/перетаскивания для сопоставления.
+         */
+        function handleItemClick(e) {
+            const clickedItem = e.target.closest('.item');
+            if (!clickedItem) return;
+
+            // Сброс всех ошибок (если были)
+            document.querySelectorAll('.item.error').forEach(el => el.classList.remove('error'));
+
+
+            // 1. Сброс текущего выбора
+            if (selectedItem) {
+                selectedItem.classList.remove('selected');
+                // Если выбранный элемент - элемент текущей колонки, то отмена выбора
+                if (selectedItem === clickedItem) {
+                    selectedItem = null;
+                    showMessage('');
+                    return;
+                }
+            }
+
+            // 2. Выбор элемента-имени (левая колонка)
+            if (clickedItem.classList.contains('name-item')) {
+                // Если элемент был сопоставлен ранее, удаляем старое сопоставление (unmatch)
+                for (const [formulaId, nameId] of currentMatches.entries()) {
+                    if (nameId === clickedItem.id) {
+                        const oldFormulaEl = document.getElementById(formulaId);
+                        
+                        // Освобождаем цвет
+                        const colorIndex = formulaMatchColors.get(formulaId);
+                        if (colorIndex !== undefined) {
+                            availableColorIndices.push(colorIndex);
+                            formulaMatchColors.delete(formulaId);
+                        }
+                        
+                        currentMatches.delete(formulaId);
+                        removeMatchColorClasses(oldFormulaEl);
+                        removeMatchColorClasses(clickedItem); 
+                        break;
+                    }
+                }
+
+                selectedItem = clickedItem;
+                selectedItem.classList.add('selected');
+                showMessage('Выберите формулу для сопоставления.', 'info');
+            } 
+            
+            // 3. Сопоставление с элементом-формулой (правая колонка)
+            else if (clickedItem.classList.contains('formula-item') && selectedItem) {
+                const nameItemToMatch = selectedItem;
+                const formulaItem = clickedItem;
+                
+                // --- Шаг 3.1: Удаление старого сопоставления с ФОРМУЛЫ (если она уже была связана) ---
+                
+                // Освобождаем старый цвет формулы, если она уже была связана
+                let oldColorIndex = formulaMatchColors.get(formulaItem.id);
+                if (oldColorIndex !== undefined) {
+                    // Находим старое имя, связанное с этой формулой, и очищаем его
+                    const oldNameId = currentMatches.get(formulaItem.id);
+                    if (oldNameId) {
+                        const oldNameEl = document.getElementById(oldNameId);
+                        removeMatchColorClasses(oldNameEl);
+                    }
+
+                    availableColorIndices.push(oldColorIndex);
+                    formulaMatchColors.delete(formulaItem.id);
+                }
+                removeMatchColorClasses(formulaItem);
+
+
+                // --- Шаг 3.2: Удаление старого сопоставления с ИМЕНИ (если оно уже было связано) ---
+
+                let oldFormulaId = null;
+                for (const [fId, nId] of currentMatches.entries()) {
+                    if (nId === nameItemToMatch.id) {
+                        oldFormulaId = fId;
+                        break;
+                    }
+                }
+                if (oldFormulaId) {
+                    const oldFormulaEl = document.getElementById(oldFormulaId);
+                    
+                    // Освобождаем цвет
+                    const colorIndexToFree = formulaMatchColors.get(oldFormulaId);
+                    if (colorIndexToFree !== undefined) {
+                        availableColorIndices.push(colorIndexToFree);
+                        formulaMatchColors.delete(oldFormulaId);
+                    }
+                    
+                    currentMatches.delete(oldFormulaId);
+                    removeMatchColorClasses(oldFormulaEl);
+                }
+                removeMatchColorClasses(nameItemToMatch);
+
+                
+                // --- Шаг 3.3: Установка нового сопоставления и цвета ---
+                
+                if (availableColorIndices.length === 0) {
+                     showMessage('Ошибка: нет доступных цветов для сопоставления.', 'error');
+                     return;
+                }
+                
+                const newColorIndex = availableColorIndices.pop(); // Берем следующий доступный цвет
+                const newColorClass = MATCH_COLORS[newColorIndex];
+                
+                // Установка нового сопоставления в карту
+                currentMatches.set(formulaItem.id, nameItemToMatch.id);
+                formulaMatchColors.set(formulaItem.id, newColorIndex);
+
+                // Применение цвета и класса 'matched' к обоим элементам
+                formulaItem.classList.add('matched', newColorClass);
+                nameItemToMatch.classList.add('matched', newColorClass);
+                
+                nameItemToMatch.classList.remove('selected');
+                
+                // Сброс выбора
+                selectedItem = null;
+                showMessage(`Пара сопоставлена. ${currentMatches.size}/${PAIRS_DATA.length}`);
+            }
+        }
+        
+        /**
+         * Инициализация событий Drag-and-Drop.
+         */
+        function setupDragDrop() {
+            let dragTarget = null;
+
+            document.addEventListener('dragstart', (e) => {
+                const item = e.target.closest('.name-item');
+                if (item) {
+                    // Удалить класс error при начале перетаскивания
+                    item.classList.remove('error');
+                    
+                    // Сохраняем dragTarget, только если это name-item
+                    dragTarget = item;
+                    e.dataTransfer.setData('text/plain', item.id);
+                    e.dataTransfer.effectAllowed = 'move';
+                    item.classList.add('selected'); // Визуальный эффект
+                } else {
+                    e.preventDefault();
+                }
+            });
+
+            document.addEventListener('dragend', (e) => {
+                if (dragTarget) {
+                    dragTarget.classList.remove('selected');
+                    dragTarget = null;
+                }
+                document.querySelectorAll('.droptarget').forEach(el => el.classList.remove('droptarget'));
+            });
+
+            formulasColumn.addEventListener('dragover', (e) => {
+                e.preventDefault(); // Разрешить drop
+                const formulaItem = e.target.closest('.formula-item');
+                if (dragTarget && formulaItem) {
+                    formulaItem.classList.add('droptarget');
+                }
+            });
+            
+            formulasColumn.addEventListener('dragleave', (e) => {
+                const targetItem = e.target.closest('.formula-item');
+                if(targetItem) {
+                    targetItem.classList.remove('droptarget');
+                }
+            });
+
+
+            formulasColumn.addEventListener('drop', (e) => {
+                e.preventDefault();
+                const formulaItem = e.target.closest('.formula-item');
+                if (formulaItem && dragTarget) {
+                    
+                    // 1. Освобождение старого цвета формулы (если она уже была связана)
+                    let oldColorIndexFormula = formulaMatchColors.get(formulaItem.id);
+                    if (oldColorIndexFormula !== undefined) {
+                        const oldNameId = currentMatches.get(formulaItem.id);
+                        if (oldNameId) {
+                            removeMatchColorClasses(document.getElementById(oldNameId));
+                        }
+                        availableColorIndices.push(oldColorIndexFormula);
+                        formulaMatchColors.delete(formulaItem.id);
+                    }
+                    removeMatchColorClasses(formulaItem);
+
+                    // 2. Освобождение старых сопоставлений dragTarget (имени)
+                    let oldFormulaIdName = null;
+                    for (const [fId, nId] of currentMatches.entries()) {
+                        if (nId === dragTarget.id) {
+                            oldFormulaIdName = fId;
+                            break;
+                        }
+                    }
+                    if (oldFormulaIdName) {
+                        const oldFormulaEl = document.getElementById(oldFormulaIdName);
+                        
+                        // Освобождаем цвет
+                        const colorIndex = formulaMatchColors.get(oldFormulaIdName);
+                        if (colorIndex !== undefined) {
+                            availableColorIndices.push(colorIndex);
+                            formulaMatchColors.delete(oldFormulaIdName);
+                        }
+                        
+                        currentMatches.delete(oldFormulaIdName);
+                        removeMatchColorClasses(oldFormulaEl);
+                    }
+                    removeMatchColorClasses(dragTarget);
+                    
+                    // 3. Получение нового цвета
+                    if (availableColorIndices.length === 0) {
+                         showMessage('Ошибка: нет доступных цветов для сопоставления.', 'error');
+                         return;
+                    }
+                    
+                    const newColorIndex = availableColorIndices.pop();
+                    const newColorClass = MATCH_COLORS[newColorIndex];
+                    
+                    // 4. Установка нового сопоставления
+                    currentMatches.set(formulaItem.id, dragTarget.id);
+                    formulaMatchColors.set(formulaItem.id, newColorIndex);
+                    
+                    // 5. Применение цвета и класса 'matched'
+                    formulaItem.classList.add('matched', newColorClass);
+                    dragTarget.classList.add('matched', newColorClass);
+                    
+                    showMessage(`Пара сопоставлена. ${currentMatches.size}/${PAIRS_DATA.length}`);
+                }
+                document.querySelectorAll('.droptarget').forEach(el => el.classList.remove('droptarget'));
+                dragTarget = null; // Сброс dragTarget после дропа
+            });
+        }
+        
+        // Обработчики клика/клавиатуры
+        namesColumn.addEventListener('click', handleItemClick);
+        formulasColumn.addEventListener('click', handleItemClick);
+        namesColumn.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') handleItemClick(e); });
+        formulasColumn.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') handleItemClick(e); });
+
+
+        // --- ЛОГИКА ПРОВЕРКИ ---
+
+        /**
+         * Проверяет все сопоставления.
+         */
+        checkButton.addEventListener('click', checkAnswers);
+
+        function checkAnswers() {
+            // Сбросить все предыдущие ошибки
+            document.querySelectorAll('.item.error').forEach(el => el.classList.remove('error'));
+            
+            if (currentMatches.size !== PAIRS_DATA.length) {
+                showMessage(`❌ Не все элементы сопоставлены (${currentMatches.size}/${PAIRS_DATA.length}).`, 'error');
+                return;
+            }
+
+            let allCorrect = true;
+
+            currentMatches.forEach((nameId, formulaId) => {
+                const nameEl = document.getElementById(nameId);
+                const formulaEl = document.getElementById(formulaId);
+                
+                // Проверяем, соответствует ли nameId целевому match-id формулы
+                if (nameId !== formulaEl.dataset.matchId) {
+                    allCorrect = false;
+                    nameEl.classList.add('error');
+                    formulaEl.classList.add('error');
+                } else {
+                    // Верные пары уже имеют класс 'matched' и цвет. Анимация успеха.
+                    nameEl.style.animation = 'pop 0.3s'; 
+                    formulaEl.querySelector('.match-icon').style.animation = 'pop 0.3s';
+                }
+            });
+            
+            // Удаляем анимации через короткое время
+            setTimeout(() => {
+                document.querySelectorAll('.item').forEach(el => el.style.animation = '');
+                document.querySelectorAll('.match-icon').forEach(el => el.style.animation = '');
+            }, 300);
+
+
+            if (allCorrect) {
+                handleWin();
+            } else {
+                showMessage('🔴 Есть неверные пары! Подсвечены красным. Исправьте.', 'error');
+                checkButton.disabled = true; // Блокируем кнопку на короткое время после ошибки
+                setTimeout(() => checkButton.disabled = false, 1500);
+            }
+        }
+        
+        // --- ЛОГИКА ПОДСКАЗОК ---
+        
+        const HINTS = [
+            "Подсказка 1: Обратите внимание на нижние индексы в формулах. Они могут соответствовать определенным буквам или количеству атомов в вымышленном названии.",
+            "Подсказка 2: Один из химикатов, 'Veridian', содержит элементы, которые обычно ассоциируются с зелёным цветом. Его формула может иметь визуальное сходство с реальными соединениями."
+        ];
+        
+        hintButton.addEventListener('click', giveHint);
+
+        function giveHint() {
+            if (hintsUsed >= MAX_HINTS) {
+                showMessage('Подсказки закончились! Полагайтесь на свои силы.', 'error');
+                hintButton.disabled = true;
+                return;
+            }
+
+            const hint = HINTS[hintsUsed];
+            showMessage(`💡 ${hint}`, 'hint');
+            
+            hintsUsed++;
+            hintStatus.textContent = `Подсказок: ${MAX_HINTS - hintsUsed}/${MAX_HINTS}`;
+            
+            if (hintsUsed >= MAX_HINTS) {
+                 hintButton.disabled = true;
+                 hintButton.style.backgroundColor = '#9e9e9e';
+            }
+        }
+
+        // --- ЛОГИКА ПОБЕДЫ / ПОРАЖЕНИЯ ---
+
+        function handleWin() {
+            clearInterval(timerInterval);
+            successMessageEl.textContent = SUCCESS_MESSAGE;
+            switchScreen(gameScreen, successScreen);
+            startConfetti();
+        }
+
+        function handleGameOver() {
+            // Замена alert() на кастомное сообщение, как требовалось
+            showMessage('⏳ Время вышло! Начните заново.', 'error');
+            setTimeout(resetGame, 5000);
+        }
+        
+        function startConfetti() {
+            // Простая реализация конфетти
+            const colors = ['#f44336', '#FFEB3B', '#4CAF50', '#2196F3', '#FF9800'];
+            for (let i = 0; i < 50; i++) {
+                const confetto = document.createElement('div');
+                confetto.className = 'confetto';
+                confetto.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetto.style.left = `${Math.random() * 100}vw`;
+                confetto.style.top = `${-20 - Math.random() * 20}px`;
+                confetto.style.transform = `rotate(${Math.random() * 360}deg)`;
+                confetto.style.animationDuration = `${Math.random() * 2 + 3}s`;
+                confetto.style.animationDelay = `${Math.random() * 0.5}s`;
+                confetto.style.opacity = Math.random() * 0.7 + 0.3;
+                
+                const fallKeyframes = `@keyframes fall {
+                    0% { transform: translate(0, -10vh) rotate(0deg); opacity: 0.8; }
+                    100% { transform: translate(${Math.random() * 40 - 20}vw, 110vh) rotate(${Math.random() * 1080 + 360}deg); opacity: 0; }
+                }`;
+                const styleSheet = document.styleSheets[0];
+                try {
+                    styleSheet.insertRule(fallKeyframes, styleSheet.cssRules.length);
+                    confetto.style.animationName = 'fall';
+                } catch(e) {
+                    // Обработка возможной ошибки вставки CSS-правила
+                    console.error("Confetti animation failed to insert.", e);
+                }
+                
+                confettiContainer.appendChild(confetto);
+                
+                // Удаление после завершения анимации
+                setTimeout(() => confetto.remove(), 6000); 
+            }
+        }
+
+        // --- ЛОГИКА СБРОСА ---
+        
+        resetButton.addEventListener('click', resetGame);
+
+        function resetGame() {
+            clearInterval(timerInterval);
+            currentMatches.clear();
+            hintsUsed = 0;
+            selectedItem = null;
+            
+            // Сброс системы цветов
+            formulaMatchColors.clear();
+            availableColorIndices = [0, 1, 2, 3, 4, 5];
+            
+            // Сброс состояния UI
+            hintButton.disabled = false;
+            hintButton.style.backgroundColor = null;
+            hintStatus.textContent = `Подсказок: ${MAX_HINTS}/${MAX_HINTS}`;
+            messageBox.textContent = '';
+            messageBox.className = 'message-box';
+
+            // Пересоздание и перемешивание элементов
+            renderPuzzleElements();
+            startTimer();
+            showMessage('Игра сброшена. Удачи!');
+        }
+
+
+        // --- ИНИЦИАЛИЗАЦИЯ ---
+        
+        /**
+         * Инициализирует игру после успешного ввода пароля.
+         */
+        function setupGame() {
+            // Устанавливаем текст победы
+            successMessageEl.innerHTML = `<strong>ПОЗДРАВЛЯЕМ!</strong><br>${SUCCESS_MESSAGE}`;
+            
+            // Генерируем элементы пазла
+            renderPuzzleElements();
+            
+            // Настройка D&D (используется и click-to-select, но D&D для десктопа)
+            setupDragDrop();
+        }
+
+        // Убедимся, что при загрузке страницы отображается только экран блокировки
+        window.onload = function() {
+            lockScreen.classList.add('active');
+            gameScreen.classList.remove('active');
+            successScreen.classList.remove('active');
+            passwordInput.focus();
+        };
+
+    </script>
+</body>
+</html>
